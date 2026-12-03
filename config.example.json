@@ -1,0 +1,9 @@
+{
+  "mc_host": "localhost",
+  "mc_port": 43906,
+  "service_port": 8765,
+  "log_file": "E:\\MSL\\MSL\\Server1\\logs\\latest.log",
+  "cache_ttl": 5,
+  "log_lines": 80,
+  "query_timeout": 3
+}
