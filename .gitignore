@@ -22,6 +22,12 @@ config.json
 # 解包检查产物（一次性，不入库）
 apk_check/
 
+# 根目录发布产物（APK/EXE 不入库，只投递市场）
+/*.apk
+/*.exe
+/*.msi
+/*.zip
+
 # 第三方仓库副本（独立 git 仓库，不作为本工程内容）
 MSLGITHUB/
 
