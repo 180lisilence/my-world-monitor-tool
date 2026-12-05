@@ -596,7 +596,7 @@
     </div>
 
     <div class="addr-row">
-      <span class="addr-text" id="addrText">frp-bus.com:51535</span>
+      <span class="addr-text" id="addrText">localhost:43906</span>
       <button class="copy-btn" onclick="copyAddr(this)">复制</button>
     </div>
 
@@ -698,12 +698,12 @@
 
       <div class="setting-row">
         <div class="setting-label">服务器地址</div>
-        <input class="setting-input" id="settingHost" value="frp-bus.com">
+        <input class="setting-input" id="settingHost" value="localhost">
       </div>
 
       <div class="setting-row">
         <div class="setting-label">端口</div>
-        <input class="setting-input" id="settingPort" value="51535">
+        <input class="setting-input" id="settingPort" value="43906">
       </div>
 
       <div class="setting-row">
@@ -763,8 +763,12 @@
     return v === null || v === '' ? fallback : v;
   }
 
-  let HOST = getSetting('mc_host', 'frp-bus.com');
-  let PORT = getSetting('mc_port', '51535');
+  // 默认值与后端 mc_server.py 的内置配置对齐：本机 MC 服 / 本机状态服务
+  const DEFAULT_HOST = 'localhost';
+  const DEFAULT_PORT = '43906';
+  const DEFAULT_LOCAL_API = 'http://localhost:8765/status';
+  let HOST = getSetting('mc_host', DEFAULT_HOST);
+  let PORT = getSetting('mc_port', DEFAULT_PORT);
   let REFRESH_MS = (parseInt(getSetting('mc_interval', '5'), 10) || 5) * 1000;
   let TRANSLATE = localStorage.getItem('mc_log_translate') !== 'false';
   const RING_CIRC = 2 * Math.PI * 31;
@@ -774,7 +778,7 @@
   }
 
   function getLocalApi() {
-    return localStorage.getItem('mc_api_url') || 'http://localhost:8765/status';
+    return localStorage.getItem('mc_api_url') || DEFAULT_LOCAL_API;
   }
 
   function logsUrl() {

@@ -68,6 +68,9 @@ def _load_config():
 
 CONFIG = _load_config()
 
+# 性能解析向前扫描的日志行数（避免整文件遍历）
+LOG_SCAN_LINES = 200
+
 # MC日志常用词翻译词典
 TRANSLATIONS = {
     "joined the game": "加入了游戏",
@@ -199,7 +202,7 @@ def parse_performance(lines):
     tps = None
     memory = None
     # 从后往前扫，取最后一次出现的有效读数
-    for line in reversed(lines[-200:]):
+    for line in reversed(lines[-LOG_SCAN_LINES:]):
         if tps is None:
             m = re.search(
                 r"(?:TPS|Tick rate|Current TPS)[:：]\s*"
@@ -295,7 +298,7 @@ def get_status():
                 "name_clean": status.version.name,
             },
             "ping": round(status.latency, 1),
-            "performance": parse_performance(_tail_log_lines(200)),
+            "performance": parse_performance(_tail_log_lines(LOG_SCAN_LINES)),
         }
         cache = {"data": data, "ts": time.time()}
         return data
