@@ -43,9 +43,11 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        // 面板仅加载内置 asset 页面，关闭磁盘 file 与 content URI 访问，缩小本地暴露面
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        // 禁止混合内容：不在安全页面中加载明文 http 子资源
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override

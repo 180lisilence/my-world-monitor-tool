@@ -8,6 +8,7 @@ config.json 与本脚本同目录即可，可复制 config.example.json 改名�
 import json
 import os
 import re
+import sys
 import time
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -273,7 +274,9 @@ def get_logs(lines=None):
             "performance": perf,
         }
     except Exception as e:
-        return {"logs": [], "raw_logs": [], "error": str(e),
+        # 内部异常细节仅输出到服务端 stderr，不回显给客户端，避免泄露路径/堆栈
+        print("读取日志失败:", repr(e), file=sys.stderr)
+        return {"logs": [], "raw_logs": [], "error": "日志读取失败",
                 "performance": {"tps": None, "memory": None}}
 
 
@@ -303,7 +306,9 @@ def get_status():
         cache = {"data": data, "ts": time.time()}
         return data
     except Exception as e:
-        return {"online": False, "error": "无法连接服务器", "detail": str(e)}
+        # 内部异常细节仅输出到服务端 stderr，不回显给客户端，避免泄露连接串/路径
+        print("查询服务器失败:", repr(e), file=sys.stderr)
+        return {"online": False, "error": "无法连接服务器"}
 
 
 class Handler(BaseHTTPRequestHandler):

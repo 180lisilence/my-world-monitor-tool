@@ -1205,7 +1205,7 @@
           }
 
           if (!display) return '';
-          return `<div class="log-line ${cls}">[${time}] ${display}</div>`;
+          return `<div class="log-line ${cls}">[${time}] ${escapeHtml(display)}</div>`;
         }).filter(l => l).join('');
 
         if (body.innerHTML === '') body.innerHTML = '<div class="log-line" style="color:#888">等待日志事件...</div>';
