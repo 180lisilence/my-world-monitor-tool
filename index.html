@@ -203,7 +203,7 @@
       <span class="badge p"><b>一览</b> 在线名单 / 近期人数曲线</span>
     </div>
     <h1 class="reveal d1">把你的 MC 服务器<br><span class="grad">装进口袋里</span></h1>
-    <p class="lead reveal d2">一套面板，两个端。Windows 上双击即用，手机上装 APK 随时看。本地 Python 服务直连服务器查询状态与日志，浏览器 / WebView 负责渲染 —— 没有云端账号，没有第三方后台。</p>
+    <p class="lead reveal d2">一套面板，两个端。Windows 上双击即用，手机上装 APK 随时看。本地 Python 服务直连服务器查询状态与日志；本地接口不通时才临时降级到公共查询，浏览器 / WebView 负责渲染 —— 没有云端账号体系。</p>
     <div class="cta reveal d3">
       <a class="btn btn-primary" href="#download">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -244,7 +244,7 @@
             <span>或下载中文原名 <code>MC服务器监控面板.exe</code></span>
             <a href="https://github.com/180lisilence/my-world-monitor-tool/tree/windows" target="_blank" rel="noopener">查看 windows 分支 →</a>
           </div>
-          <div class="dl-note">运行前需本机已装 Python 3 与 <code>mcstatus</code> 库；启动器只负责用默认浏览器打开同目录的 <code>monitor.html</code>。</div>
+          <div class="dl-note">运行状态服务需本机已装 Python 3 与 <code>mcstatus</code> 库；<code>.exe</code> 启动壳为框架依赖式，需另装 .NET 8 桌面运行时。启动器只负责用默认浏览器打开同目录的 <code>monitor.html</code>（也可直接双击页面或用 <code>启动面板.vbs</code>）。</div>
         </div>
 
         <div class="dl-card and">
@@ -302,7 +302,7 @@
         </div>
         <div class="box a">
           <h3><span class="dot c"></span>Android 端做了什么</h3>
-          <p style="font-size:13.2px;color:var(--sub)">工程 <code>com.msll.mcpanel</code>（compileSdk 34 / minSdk 24）里只有一个 <code>MainActivity</code>：创建全屏 <code>WebView</code>，开启 JavaScript、DOM Storage、文件访问与混合内容，然后 <code>loadUrl("file:///android_asset/index.html")</code>。Manifest 声明 INTERNET 权限并允许明文流量，面板才能访问 <code>http://</code> 的局域网服务。</p>
+          <p style="font-size:13.2px;color:var(--sub)">工程 <code>com.msll.mcpanel</code>（compileSdk 34 / minSdk 24）里只有一个 <code>MainActivity</code>：创建全屏 <code>WebView</code>，开启 JavaScript 与 DOM Storage，关闭 file/content URI 访问并禁止混合内容，然后 <code>loadUrl("file:///android_asset/index.html")</code>。Manifest 声明 INTERNET 权限并允许明文流量，面板才能访问 <code>http://</code> 的局域网服务。</p>
         </div>
       </div>
     </div>
@@ -321,7 +321,7 @@
           <thead><tr><th>路由</th><th>返回</th><th>说明</th></tr></thead>
           <tbody>
             <tr><td>GET /status</td><td>application/json</td><td>在线状态、在线/最大人数、版本名、延迟(ms)；离线时返回 <code>online:false</code> 与错误信息。5 秒缓存。</td></tr>
-            <tr><td>GET /logs</td><td>application/json</td><td><code>logs[]</code> 最后 80 行翻译后的日志 + <code>total</code> 总行数；读不到文件时返回 <code>error</code>。</td></tr>
+            <tr><td>GET /logs?lines=N</td><td>application/json</td><td><code>logs</code>（译文）、<code>raw_logs</code>（原文）、<code>total</code> 总行数、<code>performance</code>（tps/内存）；读不到文件时返回 <code>error</code>。</td></tr>
             <tr><td>GET /</td><td>text/html</td><td>服务自检页，显示服务端口与正在查询的 MC 地址。</td></tr>
             <tr><td>其它路径</td><td>404</td><td>无响应体。</td></tr>
           </tbody>

@@ -767,6 +767,14 @@
   const DEFAULT_HOST = 'localhost';
   const DEFAULT_PORT = '43906';
   const DEFAULT_LOCAL_API = 'http://localhost:8765/status';
+  // 网络超时 / 轮询 / 展示相关常量
+  const LOCAL_TIMEOUT = 2000;
+  const REMOTE_TIMEOUT = 5000;
+  const LOG_TIMEOUT = 2000;
+  const LOG_POLL_MS = 2000;
+  const VERSION_MAX_LEN = 6;
+  const MIN_INTERVAL_S = 1;
+  const MAX_INTERVAL_S = 3600;
   let HOST = getSetting('mc_host', DEFAULT_HOST);
   let PORT = getSetting('mc_port', DEFAULT_PORT);
   let REFRESH_MS = (parseInt(getSetting('mc_interval', '5'), 10) || 5) * 1000;
@@ -779,6 +787,23 @@
 
   function getLocalApi() {
     return localStorage.getItem('mc_api_url') || DEFAULT_LOCAL_API;
+  }
+
+  // 兼容老 WebView：AbortSignal.timeout 不存在时退化为 AbortController 手动超时
+  function fetchJson(url, timeoutMs) {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      return fetch(url, { signal: AbortSignal.timeout(timeoutMs) }).then(r => r.json());
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    return fetch(url, { signal: controller.signal })
+      .then(r => r.json())
+      .finally(() => clearTimeout(timer));
+  }
+
+  function updateAddrText() {
+    const el = document.getElementById('addrText');
+    if (el) el.textContent = `${HOST}:${PORT}`;
   }
 
   function logsUrl() {
@@ -817,7 +842,7 @@
     const offset = RING_CIRC * (1 - ratio);
     const ringFill = document.getElementById('ringFill');
     ringFill.style.strokeDashoffset = offset;
-    document.getElementById('ringText').innerHTML = `${on}/${max}`;
+    document.getElementById('ringText').textContent = `${on}/${max}`;
     if (!isOnline) {
       ringFill.classList.add('offline');
       return;
@@ -952,7 +977,7 @@
       maxLabel.textContent = `/ 最大 ${max}`;
       pingEl.textContent = (data.ping ?? '--') + 'ms';
       pingEl.classList.remove('muted');
-      verEl.textContent = data.version?.name_clean?.substring(0, 6) ?? '--';
+      verEl.textContent = data.version?.name_clean?.substring(0, VERSION_MAX_LEN) ?? '--';
       verEl.classList.remove('muted');
       maxNumEl.textContent = max;
       maxNumEl.classList.remove('muted');
@@ -965,8 +990,7 @@
     try {
       const localApi = getLocalApi();
       if (localApi) {
-        const res = await fetch(localApi, { signal: AbortSignal.timeout(2000) });
-        const data = await res.json();
+        const data = await fetchJson(localApi, LOCAL_TIMEOUT);
         if (data.online) {
           showData(data, '在线');
           return;
@@ -976,8 +1000,7 @@
 
     // 2. 降级到外部API
     try {
-      const res = await fetch(remoteApi(), { signal: AbortSignal.timeout(5000) });
-      const data = await res.json();
+      const data = await fetchJson(remoteApi(), REMOTE_TIMEOUT);
       if (data.online) {
         showData(data, '在线');
         return;
@@ -985,11 +1008,11 @@
     } catch (e) {}
 
     // 3. 手动模式兜底
-    const manualOn = localStorage.getItem('mc_manual_on');
-    const manualMax = localStorage.getItem('mc_manual_max');
-    if (manualOn !== null && manualMax !== null) {
+    const manualOn = parseInt(localStorage.getItem('mc_manual_on'), 10) || 0;
+    const manualMax = parseInt(localStorage.getItem('mc_manual_max'), 10) || 0;
+    if (manualOn !== 0 || manualMax !== 0) {
       showData({
-        players: { online: parseInt(manualOn), max: parseInt(manualMax) },
+        players: { online: manualOn, max: manualMax },
         ping: 0,
         version: { name_clean: '手动' }
       }, '手动');
@@ -1062,8 +1085,7 @@
     try {
       const apiUrl = getLocalApi();
       if (!apiUrl) return;
-      const res = await fetch(logsUrl(), { signal: AbortSignal.timeout(2000) });
-      const data = await res.json();
+      const data = await fetchJson(logsUrl(), LOG_TIMEOUT);
       if (data.logs) {
         const body = document.getElementById('logBody');
         const autoScroll = localStorage.getItem('mc_log_autoscroll') !== 'false';
@@ -1219,7 +1241,7 @@
     }
   }
   fetchLogs();
-  setInterval(fetchLogs, 2000);
+  setInterval(fetchLogs, LOG_POLL_MS);
 
   function showView(name) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1237,7 +1259,8 @@
   function saveSettings() {
     const host = document.getElementById('settingHost').value.trim();
     const port = document.getElementById('settingPort').value.trim();
-    const interval = parseInt(document.getElementById('settingInterval').value) || 5;
+    let interval = parseInt(document.getElementById('settingInterval').value, 10) || 5;
+    interval = Math.min(MAX_INTERVAL_S, Math.max(MIN_INTERVAL_S, interval));
     const apiUrl = document.getElementById('settingApiUrl').value.trim();
     const manualOn = document.getElementById('settingManualOn').value.trim();
     const manualMax = document.getElementById('settingManualMax').value.trim();
@@ -1261,6 +1284,7 @@
       PORT = port;
       REFRESH_MS = interval * 1000;
       TRANSLATE = logTranslate;
+      updateAddrText();
       restartStatusTimer();
       alert('设置已保存');
       showView('monitor');
@@ -1282,6 +1306,7 @@
     const mm = localStorage.getItem('mc_manual_max');
     if (mo) document.getElementById('settingManualOn').value = mo;
     if (mm) document.getElementById('settingManualMax').value = mm;
+    updateAddrText();
   })();
 </script>
 

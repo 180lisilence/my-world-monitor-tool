@@ -15,6 +15,7 @@ local.properties
 __pycache__/
 *.pyc
 *.pyo
+.pytest_cache/
 
 # 本地私有配置（保留 config.example.json）
 config.json

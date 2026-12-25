@@ -27,7 +27,7 @@ MC 服务器 (mc_host:mc_port, logs/latest.log)
 | `requirements.txt` | Python 依赖锁定（`mcstatus==15.0.1`） |
 | `MonitorPanel/` | Windows C# 启动器源码（net8.0-windows，打开同目录 `monitor.html`） |
 | `MCServerPanel/` | Android Studio WebView 工程，包名 `com.msll.mcpanel` |
-| `test_panel.py` | 后端自动化单元测试（20 项用例） |
+| `test_panel.py` | 后端自动化单元测试（26 项用例） |
 | `test_logs.py` | 日志读取手动验证脚本 |
 | `tools/gen_icons.py` | 五密度启动图标生成脚本 |
 | `启动面板.vbs` | 后台静默拉起服务并打开面板 |
@@ -76,7 +76,7 @@ python mc_server.py
 ### 构建产物
 
 - **Android APK**：需 Android SDK / Android Studio，工程位于 `MCServerPanel/`；面板页改动后须同步到 `app/src/main/assets/index.html`。
-- **Windows 启动壳**：需 .NET 8 SDK，`dotnet build MonitorPanel/MCServerPanel.csproj -c Release`；启动壳仅打开同目录 `monitor.html`，需与面板页、状态服务配套使用。
+- **Windows 启动壳**：需 .NET 8 SDK 编译，`dotnet build MonitorPanel/MCServerPanel.csproj -c Release`；成品 exe 为框架依赖式，目标机需安装 **.NET 8 桌面运行时（Desktop Runtime）**。启动壳仅打开同目录 `monitor.html`，需与面板页、状态服务配套使用。
 
 ## 前端设置项
 
@@ -88,10 +88,11 @@ python mc_server.py
 ## 测试
 
 ```powershell
-python -m unittest test_panel -v
+python -m pytest test_panel.py -q
+# 或：python -m unittest test_panel -v
 ```
 
-覆盖：配置加载与环境变量覆盖、翻译词典、内存单位换算、TPS/内存解析（严格/宽松/缺失）、日志缺失兜底、离线状态返回，共 20 项用例。
+覆盖：配置加载与环境变量覆盖、配置类型/区间兜底、翻译词典、内存单位换算、TPS/内存解析（严格/宽松/缺失/超限封顶）、日志行数 clamp、日志缺失兜底、离线状态返回，共 26 项用例。
 
 ## 仓库分支
 
