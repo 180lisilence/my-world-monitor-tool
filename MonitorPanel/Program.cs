@@ -13,7 +13,8 @@ namespace MCServerPanel
             string htmlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "monitor.html");
             if (File.Exists(htmlPath))
             {
-                Process.Start(new ProcessStartInfo(htmlPath) { UseShellExecute = true });
+                var p = Process.Start(new ProcessStartInfo(htmlPath) { UseShellExecute = true });
+                p?.Dispose();
             }
             else
             {

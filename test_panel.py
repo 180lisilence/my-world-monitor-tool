@@ -184,5 +184,68 @@ class TestStatusFallback(unittest.TestCase):
             mc_server.CONFIG["mc_host"] = saved
 
 
+class TestCoerceInt(unittest.TestCase):
+    def test_within_range(self):
+        self.assertEqual(mc_server._coerce_int(120, 80, 1, 500), 120)
+
+    def test_out_of_range_falls_back(self):
+        self.assertEqual(mc_server._coerce_int(70000, 8765, 1, 65535), 8765)
+        self.assertEqual(mc_server._coerce_int(-3, 80, 1, 500), 80)
+
+    def test_non_numeric_falls_back(self):
+        self.assertEqual(mc_server._coerce_int("x", 80, 1, 500), 80)
+        self.assertEqual(mc_server._coerce_int(None, 80, 1, 500), 80)
+
+
+class TestParsePerformanceEdge(unittest.TestCase):
+    def test_memory_used_exceeds_total_capped(self):
+        lines = ["[12:00:00] Used memory: 900.0MiB / 800.0MiB"]
+        perf = mc_server.parse_performance(lines)
+        mem = perf["memory"]
+        self.assertEqual(mem["used_mb"], 800.0)
+        self.assertLessEqual(mem["percent"], 100)
+
+
+class TestLinesClamp(unittest.TestCase):
+    def setUp(self):
+        self.saved = dict(mc_server.CONFIG)
+
+    def tearDown(self):
+        mc_server.CONFIG.update(self.saved)
+
+    def _make_log(self, n=10):
+        with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False, encoding="utf-8") as f:
+            for i in range(n):
+                f.write("[12:00:0%d] INFO: Player%d joined the game\n" % (i % 10, i))
+            return f.name
+
+    def test_zero_negative_huge_lines_do_not_break(self):
+        path = self._make_log(10)
+        try:
+            mc_server.CONFIG["log_file"] = path
+            for bad in (0, -5, 999999):
+                r = mc_server.get_logs(lines=bad)
+                self.assertEqual(r["total"], 10)
+                self.assertTrue(r["raw_logs"])
+                self.assertLessEqual(len(r["raw_logs"]), mc_server.MAX_LOG_LINES)
+        finally:
+            os.unlink(path)
+
+    def test_config_json_bad_type_falls_back(self):
+        with tempfile.TemporaryDirectory() as d:
+            cfg_path = os.path.join(d, "config.json")
+            with open(cfg_path, "w", encoding="utf-8") as f:
+                json.dump({"mc_port": "abc", "log_lines": "x"}, f)
+            orig_file = mc_server.__file__
+            try:
+                mc_server.__file__ = os.path.join(d, "mc_server.py")
+                cfg = mc_server._load_config()
+            finally:
+                mc_server.__file__ = orig_file
+            self.assertIsInstance(cfg["mc_port"], int)
+            self.assertEqual(cfg["mc_port"], mc_server.DEFAULTS["mc_port"])
+            self.assertEqual(cfg["log_lines"], mc_server.DEFAULTS["log_lines"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
